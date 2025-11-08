@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Invoice PDF Generator with Coordinate Editor</title>
+  <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+    }
+    #templateContainer {
+      position: relative;
+      border: 1px solid #ccc;
+      width: 595px;
+      height: 842px;
+      background: #eee;
+      background-size: 100% 100%;
+      background-image: url('template.png');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      margin-bottom: 20px;
+    }
+    .draggable {
+      position: absolute;
+      cursor: move;
+      background: rgba(0, 123, 255, 0.6);
+      color: white;
+      padding: 2px 6px;
+      border-radius: 3px;
+      user-select: none;
+      width: max-content;
+      transform: translate(-50%, -50%);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    input[type="number"], input[type="text"], input[type="date"] {
+      width: 120px;
+      padding: 4px;
+      margin-right: 10px;
+    }
+    #fieldsInput {
+      margin-bottom: 20px;
+    }
+    button {
+      font-size: 16px;
+      padding: 8px 16px;
+    }
+  </style>
+</head>
+<!-- ... head and style remain same ... -->
+<body>
+  <h1>Invoice PDF Generator with Coordinate Editor</h1>
+
+  <div id="templateContainer">
+    <div id="labelDate" class="draggable" style="top: 90px; left: 440px;">Date</div>
+    <div id="labelInvNo" class="draggable" style="top: 110px; left: 440px;">Invoice No.</div>
+    <div id="labelClientName" class="draggable" style="top: 150px; left: 80px;">Client Name</div>
+    <div id="labelClientAddr" class="draggable" style="top: 170px; left: 80px;">Client Address</div>
+    <div id="labelService" class="draggable" style="top: 200px; left: 80px;">Service</div>
+    <!-- Example for 2 product rows, extend as needed -->
+    <div id="labelProd1" class="draggable" style="top: 260px; left: 70px;">P1</div>
+    <div id="labelProd2" class="draggable" style="top: 290px; left: 70px;">P2</div>
+    <!-- Add labels for Subtotal, Total, Remarks -->
+    <div id="labelSubtotal" class="draggable" style="top: 430px; left: 440px;">Sub Total</div>
+    <div id="labelTotal" class="draggable" style="top: 480px; left: 600px;">Total</div>
+    <div id="labelRemarks" class="draggable" style="top: 520px; left: 80px;">Remarks</div>
+  </div>
+
+  <div id="fieldsInput">
+    <label><b>General Fields</b></label>
+    <div>
+      <label>Date:</label>
+      <input id="dateInput" type="date" />
+      X: <input id="dateX" type="number" value="480" />
+      Y: <input id="dateY" type="number" value="172" />
+    </div>
+    <div>
+      <label>Invoice No:</label>
+      <input id="invNoInput" type="text" />
+      X: <input id="invNoX" type="number" value="480" />
+      Y: <input id="invNoY" type="number" value="197" />
+    </div>
+    <div>
+      <label>Client Name:</label>
+      <input id="clientNameInput" type="text" />
+      X: <input id="clientNameX" type="number" value="100" />
+      Y: <input id="clientNameY" type="number" value="190" />
+    </div>
+    <div>
+      <label>Client Address:</label>
+      <input id="clientAddrInput" type="text" />
+      X: <input id="clientAddrX" type="number" value="100" />
+      Y: <input id="clientAddrY" type="number" value="210" />
+    </div>
+    <div>
+      <label>Service:</label>
+      <input id="serviceInput" type="text" />
+      X: <input id="serviceX" type="number" value="120" />
+      Y: <input id="serviceY" type="number" value="280" />
+    </div>
+    <label><b>Products (Example: 2 Rows - add more as needed):</b></label>
+    <div>
+      <label>P1 (SNo, Desc, Qty, Price):</label>
+      <input id="p1Sno" type="text" placeholder="SNo" size="2" />
+      <input id="p1Desc" type="text" placeholder="Description" size="12" />
+      <input id="p1Qty" type="number" placeholder="Qty" size="3" />
+      <input id="p1Price" type="number" placeholder="Price" size="6" />
+      X: <input id="p1X" type="number" value="70" />
+      Y: <input id="p1Y" type="number" value="360" />
+    </div>
+    <div>
+      <label>P2 (SNo, Desc, Qty, Price):</label>
+      <input id="p2Sno" type="text" placeholder="SNo" size="2" />
+      <input id="p2Desc" type="text" placeholder="Description" size="12" />
+      <input id="p2Qty" type="number" placeholder="Qty" size="3" />
+      <input id="p2Price" type="number" placeholder="Price" size="6" />
+      X: <input id="p2X" type="number" value="70" />
+      Y: <input id="p2Y" type="number" value="390" />
+    </div>
+    <!-- Add more product rows and fields similarly -->
+    <div>
+      <label>Sub Total:</label>
+      <input id="subtotalInput" type="number" />
+      X: <input id="subtotalX" type="number" value="480" />
+      Y: <input id="subtotalY" type="number" value="530" />
+    </div>
+    <div>
+      <label>Total:</label>
+      <input id="totalInput" type="number" />
+      X: <input id="totalX" type="number" value="480" />
+      Y: <input id="totalY" type="number" value="600" />
+    </div>
+    <div>
+      <label>Remarks:</label>
+      <input id="remarksInput" type="text" />
+      X: <input id="remarksX" type="number" value="110" />
+      Y: <input id="remarksY" type="number" value="697" />
+    </div>
+  </div>
+
+  <button id="generateBtn">Generate PDF Invoice</button>
+
+  <script>
+    // Helper for draggable labels (reuse previous logic here for all labels)
+    // EXAMPLE: (repeat/adapt for all your draggable labels)
+    function makeDraggable(el, xInput, yInput) {
+      let isDragging = false;
+      let offsetX, offsetY;
+      
+      el.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        const rect = el.getBoundingClientRect();
+        offsetX = e.clientX - rect.left;
+        offsetY = e.clientY - rect.top;
+        e.preventDefault();
+      });
+
+      document.addEventListener('mouseup', () => { isDragging = false; });
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const container = document.getElementById('templateContainer').getBoundingClientRect();
+        let x = e.clientX - container.left - offsetX + el.clientWidth / 2;
+        let y = e.clientY - container.top - offsetY + el.clientHeight / 2;
+        x = Math.min(Math.max(0, x), container.width);
+        y = Math.min(Math.max(0, y), container.height);
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        xInput.value = Math.round(x); yInput.value = Math.round(y);
+      });
+      xInput.addEventListener('input', () => { el.style.left = `${xInput.value}px`; });
+      yInput.addEventListener('input', () => { el.style.top = `${yInput.value}px`; });
+    }
+
+    function syncPosition(el, xInput, yInput) {
+  el.style.left = xInput.value + "px";
+  el.style.top  = yInput.value + "px";
+}
+// Date
+const labelDate = document.getElementById('labelDate');
+const dateXInput = document.getElementById('dateX');
+const dateYInput = document.getElementById('dateY');
+
+// Invoice No
+const labelInvNo = document.getElementById('labelInvNo');
+const invNoX = document.getElementById('invNoX');
+const invNoY = document.getElementById('invNoY');
+
+// Client Name
+const labelClientName = document.getElementById('labelClientName');
+const clientNameX = document.getElementById('clientNameX');
+const clientNameY = document.getElementById('clientNameY');
+
+// Client Address
+const labelClientAddr = document.getElementById('labelClientAddr');
+const clientAddrX = document.getElementById('clientAddrX');
+const clientAddrY = document.getElementById('clientAddrY');
+
+// Service
+const labelService = document.getElementById('labelService');
+const serviceX = document.getElementById('serviceX');
+const serviceY = document.getElementById('serviceY');
+
+// Products (P1 and P2 in this sample, add more as needed)
+const labelProd1 = document.getElementById('labelProd1');
+const p1X = document.getElementById('p1X');
+const p1Y = document.getElementById('p1Y');
+
+const labelProd2 = document.getElementById('labelProd2');
+const p2X = document.getElementById('p2X');
+const p2Y = document.getElementById('p2Y');
+
+// Subtotal
+const labelSubtotal = document.getElementById('labelSubtotal');
+const subtotalX = document.getElementById('subtotalX');
+const subtotalY = document.getElementById('subtotalY');
+
+// Total
+const labelTotal = document.getElementById('labelTotal');
+const totalX = document.getElementById('totalX');
+const totalY = document.getElementById('totalY');
+
+// Remarks
+const labelRemarks = document.getElementById('labelRemarks');
+const remarksX = document.getElementById('remarksX');
+const remarksY = document.getElementById('remarksY');
+
+function syncPosition(el, xInput, yInput) {
+  el.style.left = xInput.value + "px";
+  el.style.top  = yInput.value + "px";
+}
+
+// Call this for each field after page loads
+window.addEventListener('DOMContentLoaded', () => {
+  syncPosition(labelDate, dateXInput, dateYInput);
+  syncPosition(labelInvNo, invNoX, invNoY);
+  syncPosition(labelClientName, clientNameX, clientNameY);
+  syncPosition(labelClientAddr, clientAddrX, clientAddrY);
+  syncPosition(labelService, serviceX, serviceY);
+  syncPosition(labelProd1, p1X, p1Y);
+  syncPosition(labelProd2, p2X, p2Y);
+  syncPosition(labelSubtotal, subtotalX, subtotalY);
+  syncPosition(labelTotal, totalX, totalY);
+  syncPosition(labelRemarks, remarksX, remarksY);
+});
+
+    // Example for the labels
+    makeDraggable(document.getElementById('labelDate'), document.getElementById('dateX'), document.getElementById('dateY'));
+    makeDraggable(document.getElementById('labelInvNo'), document.getElementById('invNoX'), document.getElementById('invNoY'));
+    makeDraggable(document.getElementById('labelClientName'), document.getElementById('clientNameX'), document.getElementById('clientNameY'));
+    makeDraggable(document.getElementById('labelClientAddr'), document.getElementById('clientAddrX'), document.getElementById('clientAddrY'));
+    makeDraggable(document.getElementById('labelService'), document.getElementById('serviceX'), document.getElementById('serviceY'));
+    makeDraggable(document.getElementById('labelProd1'), document.getElementById('p1X'), document.getElementById('p1Y'));
+    makeDraggable(document.getElementById('labelProd2'), document.getElementById('p2X'), document.getElementById('p2Y'));
+    makeDraggable(document.getElementById('labelSubtotal'), document.getElementById('subtotalX'), document.getElementById('subtotalY'));
+    makeDraggable(document.getElementById('labelTotal'), document.getElementById('totalX'), document.getElementById('totalY'));
+    makeDraggable(document.getElementById('labelRemarks'), document.getElementById('remarksX'), document.getElementById('remarksY'));
+
+    document.getElementById('generateBtn').addEventListener('click', async () => {
+      // fetch PDF
+      const existingPdfBytes = await fetch('./src/Invoice_Temp.pdf').then(res => res.arrayBuffer());
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      const pdfDoc = await PDFDocument.load(existingPdfBytes);
+      const page = pdfDoc.getPage(0);
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fontSize = 10, color = rgb(0, 0, 0);
+      const pageHeight = page.getSize().height;
+      const convertY = cssY => pageHeight - cssY;
+
+const { width, height } = page.getSize();
+document.getElementById('templateContainer').style.width = width + 'px';
+document.getElementById('templateContainer').style.height = height + 'px';
+
+
+      // Draw values at user positions
+      page.drawText(document.getElementById('dateInput').value, {
+        x: +document.getElementById('dateX').value, y: convertY(+document.getElementById('dateY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('invNoInput').value, {
+        x: +document.getElementById('invNoX').value, y: convertY(+document.getElementById('invNoY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('clientNameInput').value, {
+        x: +document.getElementById('clientNameX').value, y: convertY(+document.getElementById('clientNameY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('clientAddrInput').value, {
+        x: +document.getElementById('clientAddrX').value, y: convertY(+document.getElementById('clientAddrY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('serviceInput').value, {
+        x: +document.getElementById('serviceX').value, y: convertY(+document.getElementById('serviceY').value),
+        size: fontSize, font, color
+      });
+      // Products (repeat as needed)
+      page.drawText(
+        `${document.getElementById('p1Sno').value}  ${document.getElementById('p1Desc').value}  ${document.getElementById('p1Qty').value}  ${document.getElementById('p1Price').value}`,
+        {
+        x: +document.getElementById('p1X').value, y: convertY(+document.getElementById('p1Y').value),
+        size: fontSize, font, color
+      });
+      page.drawText(
+        `${document.getElementById('p2Sno').value}  ${document.getElementById('p2Desc').value}  ${document.getElementById('p2Qty').value}  ${document.getElementById('p2Price').value}`,
+        {
+        x: +document.getElementById('p2X').value, y: convertY(+document.getElementById('p2Y').value),
+        size: fontSize, font, color
+      });
+      // Add more for products 3-5 if needed
+      page.drawText(document.getElementById('subtotalInput').value, {
+        x: +document.getElementById('subtotalX').value, y: convertY(+document.getElementById('subtotalY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('totalInput').value, {
+        x: +document.getElementById('totalX').value, y: convertY(+document.getElementById('totalY').value),
+        size: fontSize, font, color
+      });
+      page.drawText(document.getElementById('remarksInput').value, {
+        x: +document.getElementById('remarksX').value, y: convertY(+document.getElementById('remarksY').value),
+        size: fontSize, font, color
+      });
+
+      
+
+      // Final download
+      const pdfBytes = await pdfDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'invoice.pdf';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
